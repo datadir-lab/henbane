@@ -37,7 +37,9 @@ pre-push:
       run: go build ./...
     test:
       # go test caches passing packages, so only packages affected by a change re-run.
-      run: go test -race -cover ./...
+      # research/ is not a gate here (its 1 GB bomb test under -race outlasts the 10 min test
+      # timeout on a busy laptop); CI's test job still runs it with -race.
+      run: go test -race -cover $(go list ./... | grep -v /research/)
     vuln:
       run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
     adr-tests:

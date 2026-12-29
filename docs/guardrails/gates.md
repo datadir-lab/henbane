@@ -27,7 +27,7 @@ CodeQL, guardrails, image, release dry run) and one workflow per extra Go module
 | commit-msg | `check-commit-msg.sh {1}` | the commit convention ([workflow.md](workflow.md#commits-and-pr-titles)) |
 | pre-push | `lint.sh all` | `gofmt -l` on every Go file, `go vet ./...`, shell lint on every `*.sh` |
 | pre-push | `go build ./...` | the main module builds |
-| pre-push | `go test -race -cover ./...` | all tests with the race detector (includes the ADR tests) |
+| pre-push | `go test -race -cover <all but research/>` | tests with the race detector (includes the ADR tests; CI also runs `research/`) |
 | pre-push | `govulncheck ./...` | no reachable known vulnerability |
 | pre-push | `adr-tests.sh` | the ADR coverage gate and every ADR test |
 | pre-push | `check-size.sh` | size limits and the ratchet (below) |
