@@ -1,6 +1,6 @@
 module github.com/datadir-lab/henbane/h2capture
 
-go 1.27.4
+go 1.27.5
 
 replace github.com/datadir-lab/henbane => ../
 
