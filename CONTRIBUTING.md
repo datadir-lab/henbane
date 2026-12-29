@@ -32,23 +32,38 @@ gofmt -l .                                   # must print nothing
 go vet ./...
 go test -race -count=1 ./...
 go test -count=1 ./internal/arch/...          # architecture + dependency allowlist
-go run honnef.co/go/tools/cmd/staticcheck@2025.1.1 ./...
+go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...
 go build ./...
 ```
 
+`bash scripts/guardrails/ci.sh` runs the repo guardrails (lint, size limits, Go version
+pins, ADR tests, agent config) exactly as CI does.
+
 [Lefthook](https://github.com/evilmartians/lefthook) runs the fast subset on
-`pre-commit` and the full suite plus `govulncheck` on `pre-push`:
+`pre-commit`, the commit-message check on `commit-msg`, and the full suite plus
+`govulncheck` and the guardrails on `pre-push`:
 
 ```sh
 lefthook install
 ```
 
-## Commit messages
+What runs where: [`docs/guardrails/gates.md`](docs/guardrails/gates.md).
 
-Commits follow **[Conventional Commits](https://www.conventionalcommits.org/)**
-(enforced by `conform`): `type(scope): summary`, header ≤ 72 chars, lowercase,
-scope matching `[a-z0-9/-]+`. Allowed types: `feat`, `fix`, `docs`, `style`,
-`refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
+## Commit messages and PR titles
+
+Commits follow **[Conventional Commits](https://www.conventionalcommits.org/)**,
+checked by `scripts/guardrails/commit_convention.py` (hook and CI):
+
+- Header `type(scope)!: subject`, max 100 characters. Types: `feat`, `fix`,
+  `perf`, `refactor`, `docs`, `test`, `build`, `ci`, `chore`, `revert`,
+  `style`, `deps`, `release`, `ops`, `content`, `ux`, `seo`.
+- Scope is optional and lower case. The subject has no final `.` and is not
+  ALL CAPS; any other case is fine.
+- One blank line before the body. No AI attribution lines.
+- The PR title follows the same header rules, max 90 characters. PRs are
+  squash-merged, so the title becomes the commit on `main`.
+
+Full rules: [`docs/guardrails/workflow.md`](docs/guardrails/workflow.md).
 
 ## License
 

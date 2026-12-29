@@ -12,8 +12,9 @@
 .idea/
 .vscode/
 
-# Local tooling settings
-.claude/
+# Local tooling settings (the repo's agent config in .claude/ is tracked; personal overrides are not)
+.claude/settings.local.json
+.claude/worktrees/
 .superpowers/
 docs/superpowers/
 

@@ -1,3 +1,11 @@
+# Git hooks (lefthook, standalone binary). What runs where, and why: docs/guardrails/gates.md.
+# Never bypass a hook (--no-verify, LEFTHOOK=0). A change here changes gates.md in the same commit.
+#   pre-commit : gofmt -w the staged Go files (re-staged), shell lint on staged scripts, vet,
+#                architecture tests, fast unit tests
+#   commit-msg : the shared commit convention (scripts/guardrails/commit_convention.py)
+#   pre-push   : lint + vet, build, race tests, govulncheck, ADR tests, size, toolchain,
+#                agent-config. CI mirrors it (.github/workflows/ci.yml)
+
 pre-commit:
   parallel: true
   commands:
@@ -5,6 +13,9 @@ pre-commit:
       glob: "*.go"
       run: gofmt -l -w {staged_files}
       stage_fixed: true
+    shell:
+      glob: "*.sh"
+      run: bash scripts/guardrails/lint.sh shell {staged_files}
     vet:
       run: go vet ./...
     arch:
@@ -12,16 +23,28 @@ pre-commit:
     unit:
       run: go test -short ./...
 
-pre-push:
+commit-msg:
   commands:
+    conventional-commit:
+      run: bash scripts/guardrails/check-commit-msg.sh {1}
+
+pre-push:
+  parallel: true
+  commands:
+    lint:
+      run: bash scripts/guardrails/lint.sh all
+    build:
+      run: go build ./...
     test:
+      # go test caches passing packages, so only packages affected by a change re-run.
       run: go test -race -cover ./...
     vuln:
       run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
-    build:
-      run: go build ./...
-
-commit-msg:
-  commands:
-    conventional:
-      run: conform enforce --commit-msg-file {1}
+    adr-tests:
+      run: bash scripts/guardrails/adr-tests.sh
+    size:
+      run: bash scripts/guardrails/check-size.sh
+    toolchain:
+      run: bash scripts/guardrails/check-toolchain.sh
+    agent-config:
+      run: bash scripts/guardrails/check-agent-config.sh

@@ -20,7 +20,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version: "1.27"
+          go-version-file: go.mod
       - name: gofmt
         run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
       - name: vet
@@ -41,7 +41,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version: "1.27"
+          go-version-file: go.mod
       - name: staticcheck
         run: go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...
 
@@ -54,7 +54,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version: "1.27"
+          go-version-file: go.mod
       - name: govulncheck
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
 
@@ -70,28 +70,39 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version: "1.27"
+          go-version-file: go.mod
       - uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
         with:
           languages: go
       - uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
 
-  commits:
-    if: github.event_name == 'pull_request'
+  # Repo guardrails (docs/guardrails/gates.md): the pre-push checks that are not Go tests (lint,
+  # size ratchet, toolchain pins, ADR tests, agent config) plus, on a pull request, every commit
+  # message and the PR title; on a push to main, the landed headers. All logic is in
+  # scripts/guardrails/ci.sh; event data reaches it through env vars, never through ${{ }} inside
+  # a run script. No secrets, no write permission.
+  guardrails:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Check out the PR head itself, not the synthetic pull_request merge
-          # commit — otherwise conform lints GitHub's "Merge … into …" commit.
-          ref: ${{ github.event.pull_request.head.sha }}
+          # Check out the PR head itself, not the synthetic pull_request merge commit, with full
+          # history: check-commits.sh needs merge-base(origin/<base>, HEAD).
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - name: conform
-        run: |
-          go install github.com/siderolabs/conform/cmd/conform@v0.1.0-alpha.33
-          "$(go env GOPATH)/bin/conform" enforce --base-branch=origin/${{ github.base_ref }}
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+      - name: guardrails
+        env:
+          GUARDRAILS_REQUIRE_TOOLS: "1"
+          GUARDRAILS_EVENT: ${{ github.event_name }}
+          GUARDRAILS_PR_TITLE: ${{ github.event.pull_request.title }}
+          GUARDRAILS_BASE_BRANCH: ${{ github.base_ref }}
+          GUARDRAILS_BEFORE_SHA: ${{ github.event.before }}
+        run: bash scripts/guardrails/ci.sh
 
   image:
     runs-on: ubuntu-latest

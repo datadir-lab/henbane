@@ -1,0 +1,10 @@
+{
+  "limit": 400,
+  "note": "Oversize code files when the ratchet started. Shrink only: check-size.py --update.",
+  "files": {
+    "cmd/henbane/app_test.go": 976,
+    "internal/config/config.go": 594,
+    "internal/config/config_test.go": 612,
+    "research/study.py": 739
+  }
+}
