@@ -1,0 +1,6 @@
+# What a machine needs for this repo's agent setup (docs/guardrails/agent-config.md).
+# No .mcp.json and no skills: the programs are the ones the git hooks, the guardrail scripts and
+# the gopls LSP plugin call.
+programs: [bash, git, python3, go, gopls, lefthook, shellcheck]
+env: []             # no ${VAR} without a default: there is no .mcp.json
+capabilities: [lsp] # the gopls-lsp plugin needs gopls on the machine
