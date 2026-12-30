@@ -1,7 +1,7 @@
 # Gates — what runs when
 
 Hooks live in `lefthook.yml`. CI lives in `.github/workflows/`: `ci.yml` (Go tests, lint, vuln,
-CodeQL, guardrails, image, release dry run) and one workflow per extra Go module (`caddy.yml`,
+CodeQL, guardrails, image, release dry run), `pr-title.yml` (the PR title) and one workflow per extra Go module (`caddy.yml`,
 `h2capture.yml`, `jsprobe.yml`). The guardrail checks are bash or Python scripts in
 `scripts/guardrails/` plus `go` itself.
 
@@ -49,11 +49,14 @@ CodeQL, guardrails, image, release dry run) and one workflow per extra Go module
    On a pull request it also checks every commit message (`check-commits.sh`) and the PR title
    (`check-pr-title.sh`, key optional). On a push to `main` it checks the landed headers
    (`check-main.sh`; a squash ` (#n)` suffix and merge commits pass).
-3. The workflow passes event data as env vars (`GUARDRAILS_EVENT`, `GUARDRAILS_PR_TITLE`,
+3. `pr-title.yml` (job `pr-title`) runs `check-pr-title.sh` on `opened`, `edited`,
+   `synchronize` and `reopened`. A title edited in the GitHub UI pushes nothing, so `ci.yml`
+   does not re-run; this job does. The squash commit on `main` is the PR title.
+4. The workflows pass event data as env vars (`GUARDRAILS_EVENT`, `GUARDRAILS_PR_TITLE`,
    `GUARDRAILS_BASE_BRANCH`, `GUARDRAILS_BEFORE_SHA`), never inlined into a script.
-4. CI sets `GUARDRAILS_REQUIRE_TOOLS=1`. A missing linter fails there.
-5. `guardrails` uses no secrets and only `contents: read`. `release.yml` keeps its own trigger
-   (`v*` tags).
+5. CI sets `GUARDRAILS_REQUIRE_TOOLS=1`. A missing linter fails there.
+6. `guardrails` and `pr-title` use no secrets and only `contents: read`. `release.yml` keeps its
+   own trigger (`v*` tags).
 
 ## Rules
 
