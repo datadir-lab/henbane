@@ -50,8 +50,8 @@ runs all 53 vectors through it (ADR 0008).
 1. Open the PR into `main` with `gh pr create` or the web UI. Use `.github/PULL_REQUEST_TEMPLATE.md`.
 2. Write the body as short numbered points: Context, Change, Proof (commands and results), Not done.
 3. Before you ask for review: `git diff --stat origin/main...HEAD` shows only the intended files,
-   and every required check is green (`test`, `lint`, `vuln`, `codeql`, `guardrails`, `image`,
-   `release-dryrun`, plus `caddy`, `h2capture`, `jsprobe` when their paths change).
+   and every required check is green (`test`, `lint`, `vuln`, `codeql`, `guardrails`, `pr-title`,
+   `image`, `release-dryrun`, plus `caddy`, `h2capture`, `jsprobe` when their paths change).
 4. CI checks every commit of the PR (`merge-base(origin/main, HEAD)..HEAD`) and the PR title.
    Fix a bad commit message with `git rebase` and a force-push of your own branch.
 

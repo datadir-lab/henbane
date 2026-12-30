@@ -1,0 +1,25 @@
+# Re-check the PR title whenever it can change: the squash merge makes it the commit on main, and
+# editing a title in the GitHub UI pushes nothing, so ci.yml (default pull_request types) would not
+# re-run. A separate workflow keeps a skipped ci.yml run from hiding an earlier failure.
+# Plain pull_request only (never pull_request_target). The title is attacker-controlled: it reaches
+# the script through an env var, never through ${{ }} inside a run script.
+name: pr-title
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  pr-title:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: check the PR title
+        env:
+          GUARDRAILS_PR_TITLE: ${{ github.event.pull_request.title }}
+        run: bash scripts/guardrails/check-pr-title.sh

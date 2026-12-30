@@ -100,6 +100,15 @@ func TestADR0008(t *testing.T) {
 		assertContains(t, wf, "GUARDRAILS_BASE_BRANCH: ${{ github.base_ref }}")
 		assertContains(t, wf, "fetch-depth: 0")
 	})
+	t.Run("editing the PR title re-runs the title check, with the title passed through env", func(t *testing.T) {
+		wf := ".github/workflows/pr-title.yml"
+		assertMatch(t, wf, `(?m)^\s+types: \[opened, edited, synchronize, reopened\]$`)
+		assertNoMatch(t, wf, `(?m)^\s*pull_request_target:`)
+		assertContains(t, wf, "GUARDRAILS_PR_TITLE: ${{ github.event.pull_request.title }}")
+		assertContains(t, wf, "run: bash scripts/guardrails/check-pr-title.sh\n")
+		assertNoMatch(t, wf, `(?m)^\s+run:.*\$\{\{`)
+		assertContains(t, wf, "persist-credentials: false")
+	})
 	t.Run("squash-only merging is documented", func(t *testing.T) {
 		assertContains(t, "docs/guardrails/workflow.md", "**Squash merge only.**")
 	})
