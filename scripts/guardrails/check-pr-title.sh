@@ -5,8 +5,8 @@
 # formed (docs/guardrails/workflow.md).
 #   check-pr-title.sh [TITLE]
 # Without an argument it reads GUARDRAILS_PR_TITLE, which .github/workflows/pr-title.yml (job pr-title,
-# also on a title edit) and .github/workflows/ci.yml (job guardrails) set from
-# github.event.pull_request.title (an env var, never inlined into the script).
+# also on a title edit) sets from github.event.pull_request.title (an env var, never inlined into the
+# script).
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 # shellcheck source=scripts/guardrails/common.sh
