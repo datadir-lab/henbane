@@ -27,3 +27,9 @@ checkers (conform here, another elsewhere) drift apart.
 - This repo accepts and rejects exactly what the maintainers' other repos do.
 - External contributors do not need a tracker key.
 - A convention change arrives as a new copy of the vectors file and the checker.
+
+## As built
+
+- 2026-12-31: the PR title is checked only by the `pr-title` job (`pr-title.yml`), which re-runs
+  when the title is edited. The `guardrails` job no longer checks it: a retitle does not re-run
+  `ci.yml`, so its stale title result could block a PR whose title was already fixed.

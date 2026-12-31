@@ -46,14 +46,15 @@ CodeQL, guardrails, image, release dry run), `pr-title.yml` (the PR title) and o
    build), `lint` (staticcheck), `vuln` (govulncheck), `codeql`, `image` (build + Trivy, report
    only), `release-dryrun` (goreleaser check + snapshot) and `guardrails`.
 2. `guardrails` runs `scripts/guardrails/ci.sh`: lint, size, toolchain, ADR tests, agent-config.
-   On a pull request it also checks every commit message (`check-commits.sh`) and the PR title
-   (`check-pr-title.sh`, key optional). On a push to `main` it checks the landed headers
+   On a pull request it also checks every commit message (`check-commits.sh`). It does not check
+   the PR title: a retitle does not re-run `ci.yml`, so `pr-title` is the one title gate. On a
+   push to `main` it checks the landed headers
    (`check-main.sh`; a squash ` (#n)` suffix and merge commits pass).
 3. `pr-title.yml` (job `pr-title`) runs `check-pr-title.sh` on `opened`, `edited`,
    `synchronize` and `reopened`. A title edited in the GitHub UI pushes nothing, so `ci.yml`
    does not re-run; this job does. The squash commit on `main` is the PR title.
-4. The workflows pass event data as env vars (`GUARDRAILS_EVENT`, `GUARDRAILS_PR_TITLE`,
-   `GUARDRAILS_BASE_BRANCH`, `GUARDRAILS_BEFORE_SHA`), never inlined into a script.
+4. The workflows pass event data as env vars (`GUARDRAILS_EVENT`, `GUARDRAILS_PR_TITLE` in
+   `pr-title.yml` only, `GUARDRAILS_BASE_BRANCH`, `GUARDRAILS_BEFORE_SHA`), never inlined into a script.
 5. CI sets `GUARDRAILS_REQUIRE_TOOLS=1`. A missing linter fails there.
 6. `guardrails` and `pr-title` use no secrets and only `contents: read`. `release.yml` keeps its
    own trigger (`v*` tags).

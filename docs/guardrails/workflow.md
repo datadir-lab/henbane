@@ -54,6 +54,8 @@ runs all 53 vectors through it (ADR 0008).
    `image`, `release-dryrun`, plus `caddy`, `h2capture`, `jsprobe` when their paths change).
 4. CI checks every commit of the PR (`merge-base(origin/main, HEAD)..HEAD`) and the PR title.
    Fix a bad commit message with `git rebase` and a force-push of your own branch.
+5. A Dependabot PR title over 90 characters is shortened before merge with
+   `gh pr edit <n> --title "<type>: <shorter subject>"`. The edit re-runs `pr-title`.
 
 ## Merging
 

@@ -77,7 +77,7 @@ func TestADR0008(t *testing.T) {
 		assertNoMatch(t, "lefthook.yml", `conform`)
 		assertNoMatch(t, ".github/workflows/ci.yml", `conform`)
 	})
-	t.Run("CI checks the PR title and every PR commit on pull_request, and landed headers on push", func(t *testing.T) {
+	t.Run("CI checks every PR commit on pull_request, and landed headers on push", func(t *testing.T) {
 		ci := read(t, "scripts/guardrails/ci.sh")
 		pr := strings.Index(ci, `if [ "${GUARDRAILS_EVENT:-}" = "pull_request" ]; then`)
 		push := strings.Index(ci, `elif [ "${GUARDRAILS_EVENT:-}" = "push" ]; then`)
@@ -85,10 +85,13 @@ func TestADR0008(t *testing.T) {
 			t.Fatalf("scripts/guardrails/ci.sh: no pull_request / push branches")
 		}
 		prPart, pushPart := ci[pr:push], ci[push:]
-		for _, want := range []string{"check-commits.sh", "check-pr-title.sh"} {
-			if !strings.Contains(prPart, want) {
-				t.Errorf("ci.sh: %s is not run on pull_request", want)
-			}
+		if !strings.Contains(prPart, "check-commits.sh") {
+			t.Errorf("ci.sh: check-commits.sh is not run on pull_request")
+		}
+		// The title is the pr-title job's (below): a retitle re-runs it, not ci.yml. ci.sh checks a
+		// title only when a local run sets one.
+		if !strings.Contains(prPart, `if [ -n "${GUARDRAILS_PR_TITLE:-}" ]; then`) {
+			t.Errorf("ci.sh: check-pr-title.sh is not guarded by GUARDRAILS_PR_TITLE")
 		}
 		if !strings.Contains(pushPart[:strings.Index(pushPart, "\nfi\n")], "check-main.sh") {
 			t.Errorf("ci.sh: check-main.sh is not run on push")
@@ -96,11 +99,11 @@ func TestADR0008(t *testing.T) {
 		wf := ".github/workflows/ci.yml"
 		assertContains(t, wf, "run: bash scripts/guardrails/ci.sh")
 		assertContains(t, wf, "GUARDRAILS_EVENT: ${{ github.event_name }}")
-		assertContains(t, wf, "GUARDRAILS_PR_TITLE: ${{ github.event.pull_request.title }}")
+		assertNoMatch(t, wf, `GUARDRAILS_PR_TITLE`)
 		assertContains(t, wf, "GUARDRAILS_BASE_BRANCH: ${{ github.base_ref }}")
 		assertContains(t, wf, "fetch-depth: 0")
 	})
-	t.Run("editing the PR title re-runs the title check, with the title passed through env", func(t *testing.T) {
+	t.Run("CI checks the PR title in the pr-title job, re-run on an edit, title passed through env", func(t *testing.T) {
 		wf := ".github/workflows/pr-title.yml"
 		assertMatch(t, wf, `(?m)^\s+types: \[opened, edited, synchronize, reopened\]$`)
 		assertNoMatch(t, wf, `(?m)^\s*pull_request_target:`)

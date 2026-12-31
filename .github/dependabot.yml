@@ -21,6 +21,12 @@ updates:
     commit-message:
       prefix: build
     open-pull-requests-limit: 10
+    # One PR for the OpenTelemetry family: its modules move together, and a group PR gets a
+    # short title (the per-dependency title is over the 90-char PR title limit).
+    groups:
+      otel:
+        patterns:
+          - "go.opentelemetry.io/*"
 
   # Container base images (Dockerfile) — keeps the digest-pinned golang and
   # distroless bases current.
@@ -41,3 +47,14 @@ updates:
     commit-message:
       prefix: ci
     open-pull-requests-limit: 5
+    # codeql-action/init, /analyze and /upload-sarif must stay at one SHA (mixed versions fail
+    # the codeql job), so they move in one PR. The other actions share a second group.
+    groups:
+      codeql-action:
+        patterns:
+          - "github/codeql-action*"
+      actions:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "github/codeql-action*"
