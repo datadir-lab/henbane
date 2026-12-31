@@ -21,20 +21,37 @@ func newHandler() (*Handler, *pow.Gate) {
 	return New(g, false), g
 }
 
+// leadingZeros counts the leading zero bits of sha256(challenge+solution),
+// independently of the verifier under test.
+func leadingZeros(challenge, solution string) int {
+	d := sha256.Sum256([]byte(challenge + solution))
+	n := 0
+	for _, c := range d {
+		if c == 0 {
+			n += 8
+			continue
+		}
+		n += bits.LeadingZeros8(c)
+		break
+	}
+	return n
+}
+
 func solve(difficulty int, challenge string) string {
 	for i := 0; ; i++ {
 		s := strconv.Itoa(i)
-		d := sha256.Sum256([]byte(challenge + s))
-		n := 0
-		for _, c := range d {
-			if c == 0 {
-				n += 8
-				continue
-			}
-			n += bits.LeadingZeros8(c)
-			break
+		if leadingZeros(challenge, s) >= difficulty {
+			return s
 		}
-		if n >= difficulty {
+	}
+}
+
+// unsolve returns the first decimal string that does NOT meet difficulty for
+// challenge, so a "wrong solution" test never sends a valid one by chance.
+func unsolve(difficulty int, challenge string) string {
+	for i := 0; ; i++ {
+		s := strconv.Itoa(i)
+		if leadingZeros(challenge, s) < difficulty {
 			return s
 		}
 	}
@@ -86,9 +103,13 @@ func TestVerifyRejectsBadInput(t *testing.T) {
 	h, g := newHandler()
 	ch := g.Issue(ip, time.Now())
 
-	// Wrong solution.
+	// Wrong solution: one checked to fall short of the difficulty.
+	bad := unsolve(g.DifficultyBits(), ch)
+	if n := leadingZeros(ch, bad); n >= g.DifficultyBits() {
+		t.Fatalf("test solution %q has %d leading zero bits, want < %d", bad, n, g.DifficultyBits())
+	}
 	w := httptest.NewRecorder()
-	h.Verify(w, httptest.NewRequest("POST", VerifyPath, strings.NewReader(`{"challenge":"`+ch+`","solution":"1"}`)), ip)
+	h.Verify(w, httptest.NewRequest("POST", VerifyPath, strings.NewReader(`{"challenge":"`+ch+`","solution":"`+bad+`"}`)), ip)
 	if w.Code != http.StatusForbidden {
 		t.Errorf("wrong solution status = %d, want 403", w.Code)
 	}

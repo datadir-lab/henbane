@@ -34,6 +34,21 @@ func solve(t *testing.T, g *Gate, challenge string) string {
 	return ""
 }
 
+// unsolve returns the first decimal solution that does NOT meet the gate's
+// difficulty for challenge, so a "wrong solution" test is deterministic.
+func unsolve(t *testing.T, g *Gate, challenge string) string {
+	t.Helper()
+	for i := 0; i < 1<<24; i++ {
+		sol := strconv.Itoa(i)
+		d := sha256.Sum256([]byte(challenge + sol))
+		if leadingZeros(d[:]) < g.DifficultyBits() {
+			return sol
+		}
+	}
+	t.Fatalf("no non-solution found under difficulty %d", g.DifficultyBits())
+	return ""
+}
+
 func leadingZeros(b []byte) int {
 	n := 0
 	for _, c := range b {
@@ -63,8 +78,12 @@ func TestIssueSolveVerifyRoundTrip(t *testing.T) {
 func TestWrongSolutionRejected(t *testing.T) {
 	g := testGate()
 	ch := g.Issue(ip1, t0)
-	if _, ok := g.VerifySolution(ch, "0", ip1, t0); ok {
-		// "0" is overwhelmingly unlikely to meet difficulty 12
+	bad := unsolve(t, g, ch)
+	d := sha256.Sum256([]byte(ch + bad))
+	if n := leadingZeros(d[:]); n >= g.DifficultyBits() {
+		t.Fatalf("test solution %q has %d leading zero bits, want < %d", bad, n, g.DifficultyBits())
+	}
+	if _, ok := g.VerifySolution(ch, bad, ip1, t0); ok {
 		t.Error("solution below difficulty accepted")
 	}
 }
